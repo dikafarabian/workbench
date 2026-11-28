@@ -7,7 +7,7 @@ on:
       build_system:
         description: "Build System"
         type: choice
-        default: "Kleaf - AOSP"
+        default: "Make - Neutron"
         options:
           - "Kleaf - AOSP"
           - "Make - AOSP"
