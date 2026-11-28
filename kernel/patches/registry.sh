@@ -19,6 +19,11 @@ run_patches() {
         fi
         script="${ROOT_DIR}/kernel/patches/${feature}/${feature}.sh"
         [ -f "$script" ] || error "Patch feature '${feature}' is marked supported for kernel ${KERNEL_VERSION} in kernel/features.json but ${script} doesn't exist."
+        if [ -n "${KERNEL_COMMIT:-}" ] && ! ( source "$script" ); then
+            warn "Patch feature '${feature}' doesn't fit pinned kernel commit ${KERNEL_COMMIT:0:12} — skipping"
+            SKIPPED_PATCHES="${SKIPPED_PATCHES:+${SKIPPED_PATCHES},}${feature}"
+            continue
+        fi
         source "$script"
         APPLIED_PATCHES="${APPLIED_PATCHES:+${APPLIED_PATCHES},}${feature}"
     done
