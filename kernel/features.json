@@ -1,4 +1,5 @@
 {
+  "device": "duchamp",
   "versions": {
     "5.10": {
       "android": "android12",
