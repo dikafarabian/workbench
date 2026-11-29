@@ -9,7 +9,9 @@
   },
   "ksunext": {
     "pin": "479bc73f31564acf0941c25f6159e4194321a1bf",
-    "skip": []
+    "skip": [
+      "038d337d07a856891758ad72b246374d89dccccd"
+    ]
   },
   "bakasu": {
     "pin": "6a9851e06ef5173af3f9b4c22231817bec5bb828",
