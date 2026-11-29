@@ -102,7 +102,7 @@ else
     START_TIME=$(date +%s)
 
     KBUILD_LOG="${OUT_DIR}/.luminaire_kbuild.log"
-    make "${MAKE_ARGS[@]}" CC="$CC_ARG" | tee "$KBUILD_LOG" || error "Build failed!"
+    make "${MAKE_ARGS[@]}" CC="$CC_ARG" KALLSYMS_EXTRA_PASS=1 | tee "$KBUILD_LOG" || error "Build failed!"
 
     BUILD_SECONDS=$(( $(date +%s) - START_TIME ))
     log "Build completed in ${BUILD_SECONDS}s ✅"
