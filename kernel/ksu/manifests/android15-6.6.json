@@ -49,7 +49,9 @@
   },
   "susfs_finasu": {
     "pin": "f98f08223bbf469cc0a1542166383d253557fc32",
-    "skip": []
+    "skip": [
+      "27dd26e169d1ccec7b4d48bb2d157aaa90bb18a5"
+    ]
   },
   "midorisu": {
     "pin": "44758e199257bb973aa6ca5b3a393c1b21694408",
