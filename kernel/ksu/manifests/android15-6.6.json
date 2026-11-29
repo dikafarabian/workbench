@@ -33,7 +33,9 @@
   },
   "susfs_ksunext": {
     "pin": "d8d1ea8f0e0fbb8fda3aa545f903af942bd4f2f5",
-    "skip": []
+    "skip": [
+      "870663d317f8352f62ec1a95161919debd1fc602"
+    ]
   },
   "susfs_bakasu": {
     "pin": "27dd26e169d1ccec7b4d48bb2d157aaa90bb18a5",
