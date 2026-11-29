@@ -29,7 +29,9 @@
   },
   "susfs_ksu": {
     "pin": "f98f08223bbf469cc0a1542166383d253557fc32",
-    "skip": []
+    "skip": [
+      "27dd26e169d1ccec7b4d48bb2d157aaa90bb18a5"
+    ]
   },
   "susfs_ksunext": {
     "pin": "d8d1ea8f0e0fbb8fda3aa545f903af942bd4f2f5",
