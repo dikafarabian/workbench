@@ -30,6 +30,11 @@ run_addons() {
             log "⚠️ Addon not found: ${addon}"
             continue
         fi
+        if device_disables addons "$addon"; then
+            warn "Addon '${addon}' is disabled for this device — skipping (shows as N/A in the release caption)."
+            SKIPPED_ADDONS="${SKIPPED_ADDONS:+${SKIPPED_ADDONS},}${addon}"
+            continue
+        fi
         if ! feature_supports_kernel_version addons "$addon"; then
             warn "Addon '${addon}' isn't backported for kernel ${KERNEL_VERSION} yet — skipping (shows as N/A, not Disable, in the release caption)."
             SKIPPED_ADDONS="${SKIPPED_ADDONS:+${SKIPPED_ADDONS},}${addon}"

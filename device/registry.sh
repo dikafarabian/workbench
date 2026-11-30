@@ -4,7 +4,17 @@
 # 📱 REGISTRY — Device
 # ======================================================
 # Device layer on top of pure GKI: active device comes from "device" in kernel/features.json,
-# its patches and supported kernel versions from device/<name>/device.json
+# its patches, supported kernel versions and disabled core/addon features from device/<name>/device.json
+
+device_disables() {
+    local device manifest
+    device="$(jq -r '.device // empty' "$FEATURES_FILE")"
+    [ -n "$device" ] || return 1
+    manifest="${ROOT_DIR}/device/${device}/device.json"
+    [ -f "$manifest" ] || return 1
+    jq -e --arg kind "$1" --arg feature "$2" \
+        '(.disable[$kind] // []) | index($feature) != null' "$manifest" > /dev/null
+}
 
 run_device() {
     local device manifest feature script
