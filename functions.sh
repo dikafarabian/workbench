@@ -256,6 +256,7 @@ gki_defconfig_enable() {
     local defconfig="${KERNEL_SRC}/arch/arm64/configs/gki_defconfig" option
     for option in "$@"; do
         grep -q "^${option}=y" "$defconfig" || echo "${option}=y" >> "$defconfig"
+        echo "${option}=y" >> "${EXPECTED_CONFIGS_FILE:-/dev/null}"
     done
 }
 

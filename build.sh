@@ -3,7 +3,7 @@
 # ======================================================
 # ✨ BUILD — Luminaire Pipeline
 # ======================================================
-# Flow: setup → branding → root solution → core → patches → addons → build → release
+# Flow: setup → branding → root solution → core → patches → device → addons → build → verify → release
 
 set -eo pipefail
 
@@ -14,6 +14,9 @@ source "${ROOT_DIR}/functions.sh"
 enable_error_trace
 
 KERNEL_VERSION="${KERNEL_VERSION:?KERNEL_VERSION is not set}"
+
+export EXPECTED_CONFIGS_FILE="${ROOT_DIR}/.expected_configs"
+: > "$EXPECTED_CONFIGS_FILE"
 
 ANDROID_VERSION="$(resolve_android_version)"
 KERNEL_BRANCH="$(resolve_kernel_branch)"
@@ -67,6 +70,7 @@ main() {
     mark_stage_ok CHECKPOINT_ADDONS_OK
     run_build
     mark_stage_ok CHECKPOINT_BUILD_OK
+    run_verify
 
     if [ "${RUN_MODE^^}" != "WARM RUN" ]; then
         run_release
@@ -122,6 +126,12 @@ run_build() {
     else
         source "${ROOT_DIR}/build/make/compile.sh"
     fi
+    echo "::endgroup::"
+}
+
+run_verify() {
+    echo "::group::✅ Verify"
+    source "${ROOT_DIR}/kernel/verify/verify.sh"
     echo "::endgroup::"
 }
 

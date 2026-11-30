@@ -12,3 +12,4 @@ ccache-wrappers/
 
 __pycache__/
 *.pyc
+.expected_configs
