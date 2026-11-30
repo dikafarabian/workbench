@@ -25,6 +25,14 @@ log "Manager signature set to FinaSU release key ✅"
 
 log "Branding skipped (FinaSU exposes no Luminaire version field) ✅"
 
+if susfs_active; then
+    log "Patching selinux_hide compat..."
+    ksu_patcher selinux_hide_compat.py \
+        "${KSU_DIR}/kernel/feature/selinux_hide.c" \
+        || error "FinaSU: selinux_hide compat patch failed!"
+    log "selinux_hide compat patched ✅"
+fi
+
 ksu_git_version "v0.1.0"
 ksu_publish_version
 ksu_enable_configs CONFIG_KSU
