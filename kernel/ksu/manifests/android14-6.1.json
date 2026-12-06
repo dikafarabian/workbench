@@ -41,7 +41,9 @@
   },
   "susfs_ksu": {
     "pin": "662d50f09ab71ff570279ee8869460b703b74ed3",
-    "skip": []
+    "skip": [
+      "6d4da32f5c429585e237b7bcbaca3086681488af"
+    ]
   },
   "finasu": {
     "pin": "c69752e8249f80507f6a87b10204f2fcdf023e03",
