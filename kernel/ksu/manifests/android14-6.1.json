@@ -33,7 +33,9 @@
   },
   "susfs_kowsu": {
     "pin": "662d50f09ab71ff570279ee8869460b703b74ed3",
-    "skip": []
+    "skip": [
+      "6d4da32f5c429585e237b7bcbaca3086681488af"
+    ]
   },
   "ksu": {
     "pin": "3435170b47730b49f13ef7523db479bb6ea727d0",
