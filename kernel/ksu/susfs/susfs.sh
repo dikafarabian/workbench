@@ -108,6 +108,11 @@ elif [[ " ${SUSFS_KSU_ENABLE_VARIANTS} " == *" ${KERNEL_VARIANT} "* ]]; then
     susfs_after_ksu_enable
 fi
 
+log "Aligning KernelSU input hook with SuSFS inline hooks..."
+python3 "${SUSFS_LOCAL_DIR}/input_hook_compat.py" "$KSU_DIR" \
+    || error "SuSFS: input hook compat patch failed!"
+log "Input hook aligned ✅"
+
 log "Aligning KernelSU with SuSFS priority uid filter gate..."
 python3 "${SUSFS_LOCAL_DIR}/priority_uid_filter_compat.py" "$KSU_DIR" "${KERNEL_SRC}/include/linux/susfs.h" "${KERNEL_SRC}/fs/susfs.c" \
     || error "SuSFS: priority uid filter compat patch failed!"
