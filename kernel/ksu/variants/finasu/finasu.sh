@@ -33,7 +33,7 @@ if susfs_active; then
     log "selinux_hide compat patched ✅"
 fi
 
-ksu_git_version "v0.1.0"
+ksu_resolve_tag "v0.1.0"
 ksu_publish_version
 ksu_enable_configs CONFIG_KSU
 

@@ -26,7 +26,7 @@ KSUNEXT_BASE_COMMIT=$(git -C "$KSU_DIR" merge-base HEAD "refs/remotes/origin/${K
     || git -C "$KSU_DIR" merge-base HEAD refs/remotes/origin/main 2>/dev/null \
     || echo HEAD)
 
-ksu_git_version "v0.0.1" 0 "$KSUNEXT_BASE_COMMIT"
+ksu_resolve_tag "v0.0.1" "$KSUNEXT_BASE_COMMIT"
 ksu_publish_version
 ksu_enable_configs CONFIG_KSU
 
