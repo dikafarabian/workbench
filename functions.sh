@@ -315,7 +315,7 @@ variant_display_name() {
         KSU)     echo "KernelSU" ;;
         KOWSU)   echo "KowSU" ;;
         KSUNEXT) echo "KernelSU-Next" ;;
-        SUKISU)  echo "SukiSU-Ultra" ;;
+        SUKISU)  echo "SukiSU-Nova" ;;
         BAKASU)  echo "BakaSU" ;;
         FINASU)  echo "FinaSU" ;;
         MIDORISU) echo "MidoriSU" ;;

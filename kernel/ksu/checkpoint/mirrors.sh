@@ -6,7 +6,7 @@
 
 declare -gA MIRROR_SOURCE_URL=(
     [bakasu]="https://github.com/Baka-SU/BakaSU"
-    [sukisu_builtin]="https://github.com/SukiSU-Ultra/SukiSU-Ultra"
+    [sukisu_builtin]="https://github.com/SukiSU-Nova/SukiSU-Nova"
     [ksunext]="https://github.com/pershoot/KernelSU-Next"
     [kowsu]="https://github.com/KOWX712/KernelSU"
     [finasu]="https://github.com/LyraVoid/FinaSU"

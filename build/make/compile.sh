@@ -25,7 +25,7 @@ declare -A KBUILD_VERSION_LABEL=(
     [KSU]="KernelSU version"
     [KOWSU]="KernelSU version"
     [KSUNEXT]="KernelSU-Next version"
-    [SUKISU]="SukiSU-Ultra version"
+    [SUKISU]="SukiSU(-Nova)? version"
     [BAKASU]="BakaSU version code"
     [FINASU]="KernelSU version"
 )
