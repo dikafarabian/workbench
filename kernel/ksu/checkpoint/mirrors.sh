@@ -26,7 +26,7 @@ MIRROR_OWNER="${MIRROR_OWNER:-dikafarabian}"
 
 declare -gA MIRROR_REPO=(
     [bakasu]="${MIRROR_OWNER}/BakaSU"
-    [sukisu_builtin]="${MIRROR_OWNER}/SukiSU-Ultra"
+    [sukisu_builtin]="${MIRROR_OWNER}/SukiSU-Nova"
     [ksunext]="${MIRROR_OWNER}/KernelSU-Next"
     [kowsu]="${MIRROR_OWNER}/KernelSU"
     [finasu]="${MIRROR_OWNER}/FinaSU"
