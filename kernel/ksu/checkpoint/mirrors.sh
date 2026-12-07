@@ -6,7 +6,7 @@
 
 declare -gA MIRROR_SOURCE_URL=(
     [bakasu]="https://github.com/Baka-SU/BakaSU"
-    [sukisu_builtin]="https://github.com/SukiSU-Nova/SukiSU-Nova"
+    [sukisu_builtin]="https://git.zako.shirkneko.top:20004/shirkneko/SukiSU"
     [ksunext]="https://github.com/pershoot/KernelSU-Next"
     [kowsu]="https://github.com/KOWX712/KernelSU"
     [finasu]="https://github.com/LyraVoid/FinaSU"
@@ -51,6 +51,16 @@ mirror_source_url() {
             ;;
     esac
     echo "${override:-${MIRROR_SOURCE_URL[$key]:-}}"
+}
+
+mirror_forgejo_api() {
+    local url host path
+    url="$(mirror_source_url "$1")"
+    url="${url%.git}"
+    host="${url#https://}"
+    path="${host#*/}"
+    host="${host%%/*}"
+    echo "https://${host}/api/v1/repos/${path}"
 }
 
 mirror_clone_url() {

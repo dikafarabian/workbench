@@ -184,11 +184,6 @@ github_commit_count() {
         | sed -n 's/^[Ll]ink:.*page=\([0-9]*\)>; rel="last".*/\1/p'
 }
 
-github_latest_release_tag() {
-    github_api "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
-        | jq -r '.tag_name // empty'
-}
-
 latest_release_asset_url() {
     local repo="$1" suffix="$2"
     github_api "https://api.github.com/repos/${repo}/releases/latest" \
@@ -260,7 +255,7 @@ gki_defconfig_enable() {
 }
 
 ksu_uapi_version() {
-    grep -oP 'KERNEL_SU_UAPI_VERSION\s*[=,]\s*\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
+    grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
 }
 
 format_ksu_version() {
