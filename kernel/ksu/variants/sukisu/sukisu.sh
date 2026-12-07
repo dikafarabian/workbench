@@ -3,7 +3,7 @@
 # ======================================================
 # 🔑 ROOT SOLUTION — SukiSU-Nova
 # ======================================================
-# Repo: https://github.com/SukiSU-Nova/SukiSU-Nova
+# Repo: https://git.zako.shirkneko.top:20004/shirkneko/SukiSU
 
 KSU_DIR="${KERNEL_SRC}/KernelSU"
 
@@ -13,17 +13,10 @@ if susfs_active; then
     SUKISU_PRESEED_KEY="sukisu_builtin"
 fi
 
-SUKISU_SETUP_REV="${SUKISU_REF:-main}"
-
-ksu_integrate "SukiSU-Nova" "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/${SUKISU_SETUP_REV}/kernel/setup.sh" "${SUKISU_REF:-}" "$SUKISU_PRESEED_KEY"
+ksu_integrate "SukiSU-Nova" "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" "${SUKISU_REF:-}" "$SUKISU_PRESEED_KEY"
 
 log "Applying Luminaire branding..."
-if susfs_active; then
-    BRANDING_TARGET="${KSU_DIR}/kernel/Makefile"
-else
-    BRANDING_TARGET="${KSU_DIR}/kernel/Kbuild"
-fi
-ksu_patcher branding.py "$BRANDING_TARGET" \
+ksu_patcher branding.py "${KSU_DIR}/kernel" \
     || error "SukiSU-Nova: branding patch failed!"
 log "Branding applied ✅"
 
@@ -35,36 +28,23 @@ if susfs_active; then
     log "fall-through compat patched ✅"
 fi
 
-SUKISU_REPO="SukiSU-Nova/SukiSU-Nova"
-SUKISU_VERSION_BASE=30000
-SUKISU_VERSION_OFFSET=4001
-SUKISU_FALLBACK_VERSION_CODE=13000
+SUKISU_SOURCE_URL="$(mirror_source_url sukisu_builtin)"
+SUKISU_API_URL="$(mirror_forgejo_api sukisu_builtin)"
 
-SUKISU_COMMIT_COUNT="$(github_commit_count "$SUKISU_REPO" main)"
-if [ -z "$SUKISU_COMMIT_COUNT" ]; then
-    SUKISU_COMMIT_COUNT="$(git -C "$KSU_DIR" rev-list --count origin/main 2>/dev/null || true)"
-fi
-if [ -n "$SUKISU_COMMIT_COUNT" ]; then
-    KSU_VERSION_CODE=$((SUKISU_VERSION_BASE + SUKISU_COMMIT_COUNT - SUKISU_VERSION_OFFSET))
-else
-    KSU_VERSION_CODE=$SUKISU_FALLBACK_VERSION_CODE
-fi
-sed -i "s/,${SUKISU_FALLBACK_VERSION_CODE})/,${KSU_VERSION_CODE})/" "$BRANDING_TARGET"
-
-SUKISU_RELEASE_TAG="$(github_latest_release_tag "$SUKISU_REPO" || true)"
+SUKISU_RELEASE_TAG="$(fetch "${SUKISU_API_URL}/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
 if [ -z "$SUKISU_RELEASE_TAG" ]; then
     SUKISU_RELEASE_TAG="$(git -C "$KSU_DIR" tag --sort=-v:refname 2>/dev/null | head -n 1 || true)"
 fi
 KSU_TAG_NAME="v${SUKISU_RELEASE_TAG#v}"
 [ "$KSU_TAG_NAME" != "v" ] || KSU_TAG_NAME="unknown"
 
-SUKISU_MANAGER_UAPI="$(fetch "https://raw.githubusercontent.com/${SUKISU_REPO}/main/uapi/supercall.h" 2>/dev/null \
-    | grep -oP 'KERNEL_SU_UAPI_VERSION\s*[=,]\s*\K[0-9]+' | head -n 1 || true)"
+SUKISU_MANAGER_UAPI="$(fetch "${SUKISU_SOURCE_URL}/raw/branch/main/uapi/supercall.h" 2>/dev/null \
+    | grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' | head -n 1 || true)"
 KSU_UAPI_VERSION="$(ksu_uapi_version "$KSU_DIR")"
 if [ -z "$SUKISU_MANAGER_UAPI" ]; then
     warn "SukiSU-Nova: couldn't read manager UAPI from main — keeping source value ${KSU_UAPI_VERSION:-unknown}"
 elif [ "$KSU_UAPI_VERSION" != "$SUKISU_MANAGER_UAPI" ]; then
-    sed -i -E "s/(KERNEL_SU_UAPI_VERSION[[:space:]]*[=,][[:space:]]*)[0-9]+/\1${SUKISU_MANAGER_UAPI}/" \
+    sed -i -E "s/(KERNEL_SU_UAPI_VERSION([[:space:]]*[=,][[:space:]]*|[[:space:]]+))[0-9]+/\1${SUKISU_MANAGER_UAPI}/" \
         "$(readlink -f "${KSU_DIR}/uapi/supercall.h")"
     log "SukiSU-Nova: UAPI ${KSU_UAPI_VERSION:-unknown} -> ${SUKISU_MANAGER_UAPI} (aligned to manager on main)"
     KSU_UAPI_VERSION="$(ksu_uapi_version "$KSU_DIR")"
