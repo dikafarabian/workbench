@@ -47,7 +47,7 @@ on:
         type: boolean
         default: true
       sukisu:
-        description: "SukiSU-Ultra"
+        description: "SukiSU-Nova"
         type: boolean
         default: true
       bakasu:

@@ -142,10 +142,10 @@ case "$KERNEL_VARIANT" in
         ;;
     SUKISU)
         if susfs_active; then
-            track_commit sukisu_builtin SUKISU_BUILTIN "SukiSU-Ultra (builtin)" SukiSU-Ultra/SukiSU-Ultra builtin
+            track_commit sukisu_builtin SUKISU_BUILTIN "SukiSU-Nova (builtin)" SukiSU-Nova/SukiSU-Nova builtin
             track_susfs susfs_sukisu SUSFS_SUKISU "SuSFS (SukiSU pairing)"
         else
-            track_release sukisu SUKISU "SukiSU-Ultra" SukiSU-Ultra/SukiSU-Ultra
+            track_release sukisu SUKISU "SukiSU-Nova" SukiSU-Nova/SukiSU-Nova
         fi
         ;;
     BAKASU)
