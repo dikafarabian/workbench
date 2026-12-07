@@ -5,7 +5,7 @@
 # ======================================================
 # Repo: https://github.com/KOWX712/KernelSU
 # Note: KowSU's manager app (com.kowx712.supermanager) does not expose a
-# separate kernel driver version field the way ReSukiSU's manager does, so
+# separate kernel driver version field the way BakaSU's manager does, so
 # Luminaire branding is intentionally NOT applied for this variant (cosmetic
 # only, no functional impact — see project decision).
 

@@ -34,7 +34,7 @@ correct_version_display() {
     local label="${KBUILD_VERSION_LABEL[$KERNEL_VARIANT]:-}" real_code real_display
     [ -n "$label" ] && [ -n "${KSU_TAG_NAME:-}" ] || return 0
     real_code="$(grep -oP -- "-- ${label}: \K[0-9]+" "$KBUILD_LOG" | tail -1 || true)"
-    [ -n "$real_code" ] || return 0
+    [ -n "$real_code" ] || { warn "No '${label}' line in the kernel build log — keeping ${VARIANT_VERSION_DISPLAY:-unset}"; return 0; }
     real_display="$(format_ksu_version "$KSU_TAG_NAME" "$real_code" "${KSU_UAPI_VERSION:-}")"
     [ "$real_display" = "${VARIANT_VERSION_DISPLAY:-}" ] \
         || log "Correcting VARIANT_VERSION_DISPLAY to match real Kbuild-computed version: ${real_display} (was: ${VARIANT_VERSION_DISPLAY:-unset})"
