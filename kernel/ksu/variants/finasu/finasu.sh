@@ -25,7 +25,7 @@ log "Manager signature set to FinaSU release key ✅"
 
 log "Branding skipped (FinaSU exposes no Luminaire version field) ✅"
 
-ksu_git_version "v0.1.0"
+ksu_resolve_tag "v0.1.0"
 ksu_publish_version
 ksu_enable_configs CONFIG_KSU
 

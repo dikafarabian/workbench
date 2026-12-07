@@ -14,7 +14,7 @@ ksu_patcher branding.py "${KSU_DIR}/kernel/Kbuild" \
     || error "BakaSU: branding patch failed!"
 log "Branding applied ✅"
 
-ksu_git_version "v4.1.0" 700
+ksu_resolve_tag "v4.1.0"
 ksu_publish_version
 
 log "Patching multi-manager support..."

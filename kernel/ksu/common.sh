@@ -28,16 +28,14 @@ ksu_integrate() {
     log "${name} integrated ✅"
 }
 
-ksu_git_version() {
-    local default_tag="$1" offset="${2:-0}" rev="${3:-HEAD}" count
-    count=$(git -C "$KSU_DIR" rev-list --count "$rev" 2>/dev/null || echo 0)
-    KSU_VERSION_CODE=$((30000 + count + offset))
+ksu_resolve_tag() {
+    local default_tag="$1" rev="${2:-HEAD}"
     KSU_TAG_NAME=$(git -C "$KSU_DIR" describe --tags --abbrev=0 "$rev" 2>/dev/null || echo "$default_tag")
 }
 
 ksu_publish_version() {
     KSU_UAPI_VERSION="$(ksu_uapi_version "$KSU_DIR")"
-    VARIANT_VERSION_DISPLAY="$(format_ksu_version "$KSU_TAG_NAME" "$KSU_VERSION_CODE" "$KSU_UAPI_VERSION")"
+    VARIANT_VERSION_DISPLAY="$(format_ksu_version "$KSU_TAG_NAME" "${KSU_VERSION_CODE:-}" "$KSU_UAPI_VERSION")"
     log "Version: ${VARIANT_VERSION_DISPLAY}"
 }
 

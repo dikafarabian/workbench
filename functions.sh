@@ -264,12 +264,9 @@ ksu_uapi_version() {
 }
 
 format_ksu_version() {
-    local tag="$1" code="$2" uapi="${3:-}"
-    if [ -n "$uapi" ]; then
-        echo "${tag} (${code}/${uapi})"
-    else
-        echo "${tag} (${code})"
-    fi
+    local tag="$1" code="${2:-}" uapi="${3:-}"
+    [ -n "$code" ] || { echo "$tag"; return; }
+    echo "${tag} (${code}${uapi:+/${uapi}})"
 }
 
 cache_freshness_note() {
