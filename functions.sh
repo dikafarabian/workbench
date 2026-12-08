@@ -258,6 +258,25 @@ ksu_uapi_version() {
     grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
 }
 
+correct_version_display() {
+    local -A version_labels=(
+        [KSU]="KernelSU version"
+        [KOWSU]="KernelSU version"
+        [KSUNEXT]="KernelSU-Next version"
+        [SUKISU]="SukiSU(-Nova)? version"
+        [BAKASU]="BakaSU version code"
+        [FINASU]="KernelSU version"
+    )
+    local label="${version_labels[$KERNEL_VARIANT]:-}" real_code real_display
+    [ -n "$label" ] && [ -n "${KSU_TAG_NAME:-}" ] || return 0
+    real_code="$(grep -oP -- "-- ${label}: \K[0-9]+" "$KBUILD_LOG" | tail -1 || true)"
+    [ -n "$real_code" ] || { warn "No '${label}' line in the kernel build log — keeping ${VARIANT_VERSION_DISPLAY:-unset}"; return 0; }
+    real_display="$(format_ksu_version "$KSU_TAG_NAME" "$real_code" "${KSU_UAPI_VERSION:-}")"
+    [ "$real_display" = "${VARIANT_VERSION_DISPLAY:-}" ] \
+        || log "Correcting VARIANT_VERSION_DISPLAY to match real Kbuild-computed version: ${real_display} (was: ${VARIANT_VERSION_DISPLAY:-unset})"
+    export VARIANT_VERSION_DISPLAY="$real_display"
+}
+
 format_ksu_version() {
     local tag="$1" code="${2:-}" uapi="${3:-}"
     [ -n "$code" ] || { echo "$tag"; return; }
