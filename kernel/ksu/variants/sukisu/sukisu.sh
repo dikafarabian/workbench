@@ -7,16 +7,18 @@
 
 KSU_DIR="${KERNEL_SRC}/KernelSU"
 
+SUKISU_BRANCH="main"
 SUKISU_PRESEED_KEY=""
 if susfs_active; then
-    SUKISU_REF="${SUKISU_BUILTIN_REF:-builtin}"
+    SUKISU_BRANCH="builtin"
+    SUKISU_REF="${SUKISU_BUILTIN_REF:-$SUKISU_BRANCH}"
     SUKISU_PRESEED_KEY="sukisu_builtin"
 fi
 
 ksu_integrate "SukiSU-Nova" "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" "${SUKISU_REF:-}" "$SUKISU_PRESEED_KEY"
 
 log "Applying Luminaire branding..."
-ksu_patcher branding.py "${KSU_DIR}/kernel" \
+ksu_patcher branding.py "${KSU_DIR}/kernel" "$SUKISU_BRANCH" \
     || error "SukiSU-Nova: branding patch failed!"
 log "Branding applied ✅"
 
