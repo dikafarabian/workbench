@@ -109,6 +109,7 @@ run_variant() {
     local script="${ROOT_DIR}/kernel/ksu/variants/${KERNEL_VARIANT,,}/${KERNEL_VARIANT,,}.sh"
     run_step "🍀" "Root Solution (${KERNEL_VARIANT})" "$script" \
         "Root solution '${KERNEL_VARIANT}' is marked supported for kernel ${KERNEL_VERSION} in kernel/features.json but ${script} doesn't exist."
+    mark_stage_ok CHECKPOINT_ROOT_OK
 
     susfs_active || return 0
     local susfs_script="${ROOT_DIR}/kernel/ksu/susfs/susfs.sh"
