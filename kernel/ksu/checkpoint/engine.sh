@@ -297,6 +297,10 @@ handle_failed_candidate() {
             log "checkpoint: ${key} candidate ${ref:0:12} left untouched — build failed in an unrelated stage (run_release), ${tail}"
             ;;
         candidate)
+            if [[ "$key" == susfs_* ]] && [ "${CHECKPOINT_ROOT_OK:-false}" != "true" ]; then
+                log "checkpoint: ${key} candidate ${ref:0:12} left untouched — build failed in the root solution step before SuSFS was applied, ${tail}"
+                return 0
+            fi
             warn "checkpoint: ${key} candidate ${ref:0:12} failed on kernel ${KERNEL_VERSION} — not skipped yet, opening proposal for approval"
             propose_skip "$key" "$ref"
             ;;
