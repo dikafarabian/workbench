@@ -231,6 +231,19 @@ propose_skip() {
     file_proposal "$key" "$ref" "$others"
 }
 
+sync_release_tag() {
+    local key="$1" tag current
+    [ "$key" = "sukisu_builtin" ] || return 0
+    tag="$(fetch "$(mirror_forgejo_api "$key")/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
+    if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        warn "checkpoint: ${key} release tag unreachable — keeping the saved one"
+        return 0
+    fi
+    current="$(jq -r ".${key}.tag // \"\"" "$MANIFEST")"
+    [ "$tag" != "$current" ] || return 0
+    apply_and_push ".${key}.tag = \"${tag}\"" "CHECKPOINT: tag $(component_label "$key") ${tag} (${KERNEL_VERSION})"
+}
+
 sync_mirrors() {
     local key pinned_ref
     for key in "${COMPONENTS[@]}"; do
@@ -238,6 +251,7 @@ sync_mirrors() {
         [ -n "$pinned_ref" ] || continue
         mirror_sync "$key" "$pinned_ref" "$MIRROR_LABEL"
         mirror_sync_base "$key" "$MIRROR_LABEL"
+        sync_release_tag "$key"
     done
 }
 

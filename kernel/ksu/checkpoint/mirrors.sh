@@ -24,6 +24,8 @@ declare -gA MIRROR_SOURCE_URL=(
 
 declare -gA MIRROR_VERSION_BRANCH=(
     [sukisu_builtin]="main"
+    [ksunext]="dev"
+    [midorisu_kow]="main"
 )
 
 MIRROR_OWNER="${MIRROR_OWNER:-dikafarabian}"
@@ -131,6 +133,16 @@ mirror_sync() {
     mirror_promote "$key" "$ref" "$version_label"
 }
 
+mirror_base_commit_count() {
+    local key="$1" version_label="$2"
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local tmp; tmp="$(mktemp -d)"
+    if run_quiet git clone -q --bare --filter=tree:0 --single-branch -b "$(mirror_base_branch "$key" "$version_label")" "$url" "$tmp"; then
+        git -C "$tmp" rev-list --count HEAD
+    fi
+    rm -rf "$tmp"
+}
+
 mirror_base_branch() {
     echo "base/$2/$1"
 }
@@ -176,7 +188,8 @@ mirror_restore_base() {
     local base; base="$(mirror_base_branch "$key" "$version_label")"
 
     if run_quiet git -C "$target_dir" fetch -q "$url" "refs/heads/${base}" \
-        && git -C "$target_dir" update-ref "refs/heads/${branch}" FETCH_HEAD; then
+        && git -C "$target_dir" update-ref "refs/heads/${branch}" FETCH_HEAD \
+        && git -C "$target_dir" update-ref "refs/remotes/origin/${branch}" FETCH_HEAD; then
         log "mirror: ${key} version base restored from ${base} ✅"
     else
         warn "mirror: ${key} — ${base} unavailable, version code may be wrong"

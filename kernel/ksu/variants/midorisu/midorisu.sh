@@ -14,7 +14,11 @@ MIDORISU_VERSION_BASE=30999
 
 ksu_integrate "MidoriSU" "https://raw.githubusercontent.com/KOWX712/KernelSU/main/kernel/setup.sh" "${MIDORISU_REF:-}" midorisu
 
-MIDORISU_COMMIT_COUNT="$(github_commit_count "$MIDORISU_REPO" main)"
+MIDORISU_COMMIT_COUNT="$(github_commit_count "$MIDORISU_REPO" main || true)"
+if [ -z "$MIDORISU_COMMIT_COUNT" ]; then
+    warn "MidoriSU: commit count API unavailable — counting from the mirror base"
+    MIDORISU_COMMIT_COUNT="$(mirror_base_commit_count midorisu_kow "$(mirror_label)")"
+fi
 [ -n "$MIDORISU_COMMIT_COUNT" ] || warn "MidoriSU: commit count unavailable — version code falls back to ${MIDORISU_VERSION_BASE}"
 KSU_VERSION_CODE=$((MIDORISU_VERSION_BASE + ${MIDORISU_COMMIT_COUNT:-0}))
 KSU_TAG_NAME="$(git -C "$KSU_DIR" describe --tags --abbrev=0 2>/dev/null || echo "v0.1.0")"
