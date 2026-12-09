@@ -237,6 +237,7 @@ sync_mirrors() {
         pinned_ref="$(jq -r ".${key}.pin // \"\"" "$MANIFEST" 2>/dev/null || true)"
         [ -n "$pinned_ref" ] || continue
         mirror_sync "$key" "$pinned_ref" "$MIRROR_LABEL"
+        mirror_sync_base "$key" "$MIRROR_LABEL"
     done
 }
 

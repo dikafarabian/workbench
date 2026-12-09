@@ -9,7 +9,7 @@ source "${ROOT_DIR}/kernel/ksu/checkpoint/mirrors.sh"
 
 ksu_preseed() {
     local key="$1" ref_var="${1^^}_REF" candidate_var="CANDIDATE_${1^^}"
-    mirror_preseed "$key" "$KSU_DIR" "${!ref_var:-}" "${!candidate_var:-false}" "$(mirror_label)" || true
+    mirror_preseed "$key" "$KSU_DIR" "${!ref_var:-}" "${!candidate_var:-false}" "$(mirror_label)"
 }
 
 ksu_patcher() {
@@ -20,10 +20,14 @@ ksu_integrate() {
     local name="$1" setup_url="$2" setup_ref="$3" preseed_key="${4:-}"
     log "Integrating ${name}..."
     cd "$KERNEL_SRC"
-    [ -z "$preseed_key" ] || ksu_preseed "$preseed_key"
+    local preseeded=false
+    if [ -n "$preseed_key" ] && ksu_preseed "$preseed_key"; then
+        preseeded=true
+    fi
     run_upstream_setup "$name" "$setup_url" "$setup_ref"
     [ -d "$KSU_DIR" ] || error "${name}: $(basename "$KSU_DIR") dir not found after setup!"
     verify_pinned_ref "$name" "$KSU_DIR" "$setup_ref"
+    [ "$preseeded" != "true" ] || mirror_restore_base "$preseed_key" "$KSU_DIR" "$(mirror_label)"
     cd "$ROOT_DIR"
     log "${name} integrated ✅"
 }
