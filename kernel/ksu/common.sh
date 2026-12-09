@@ -16,6 +16,18 @@ ksu_patcher() {
     python3 "${ROOT_DIR}/kernel/ksu/variants/${KERNEL_VARIANT,,}/$1" "${@:2}"
 }
 
+ksu_fall_back_to_pin() {
+    local key="$1" ref_var="${1^^}_REF" candidate_var="CANDIDATE_${1^^}" pin
+    [ "${!candidate_var:-false}" = "true" ] || return 1
+    pin="$(jq -r ".${key}.pin // empty" "${ROOT_DIR}/kernel/ksu/manifests/$(resolve_android_version)-${KERNEL_VERSION}.json")"
+    [ -n "$pin" ] || return 1
+    warn "${key}: candidate ${!ref_var:0:12} unreachable — falling back to pin ${pin:0:12}"
+    rm -rf "$KSU_DIR"
+    export "${ref_var}=${pin}" "${candidate_var}=false"
+    github_env "$ref_var" "$pin"
+    github_env "$candidate_var" "false"
+}
+
 ksu_integrate() {
     local name="$1" setup_url="$2" setup_ref="$3" preseed_key="${4:-}"
     log "Integrating ${name}..."
@@ -24,7 +36,15 @@ ksu_integrate() {
     if [ -n "$preseed_key" ] && ksu_preseed "$preseed_key"; then
         preseeded=true
     fi
-    run_upstream_setup "$name" "$setup_url" "$setup_ref"
+    if ! try_upstream_setup "$name" "$setup_url" "$setup_ref"; then
+        if [ -z "$preseed_key" ] || ! ksu_fall_back_to_pin "$preseed_key"; then
+            error "${name}: setup.sh failed!"
+        fi
+        local pinned_var="${preseed_key^^}_REF"
+        setup_ref="${!pinned_var}"
+        ksu_preseed "$preseed_key" && preseeded=true
+        run_upstream_setup "$name" "$setup_url" "$setup_ref"
+    fi
     [ -d "$KSU_DIR" ] || error "${name}: $(basename "$KSU_DIR") dir not found after setup!"
     verify_pinned_ref "$name" "$KSU_DIR" "$setup_ref"
     [ "$preseeded" != "true" ] || mirror_restore_base "$preseed_key" "$KSU_DIR" "$(mirror_label)"
