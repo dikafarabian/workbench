@@ -89,5 +89,5 @@ else
 fi
 
 if [ "${DRY_RUN:-false}" != "true" ] && [ -f "${KBUILD_LOG:-}" ]; then
-    correct_version_display
+    finalize_version_display
 fi
