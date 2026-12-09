@@ -1,6 +1,6 @@
 From: chainonyourdoor <chainonyourdoor@gmail.com>
 Date: Wed, 22 Jul 2026 00:00:00 +0000
-Subject: [PATCH] sched: BORE 7.0.0 for android14-6.1 (CFS, KABI-safe)
+Subject: [PATCH] sched: BORE 7.0.1 for android14-6.1 (CFS, KABI-safe)
 
 ---
 diff --git a/include/linux/sched.h b/include/linux/sched.h
@@ -79,10 +79,10 @@ index 000000000..3edec3a1b
 +#define SCHED_BORE_AUTHOR   "Masahito Suzuki"
 +#define SCHED_BORE_PROGNAME "BORE CPU Scheduler modification"
 +
-+#define SCHED_BORE_VERSION  "7.0.0"
++#define SCHED_BORE_VERSION  "7.0.1"
 +
 +/*
-+ * android14-6.1 (CFS) backport of BORE 7.0.0. The burst-penalty engine, the
++ * android14-6.1 (CFS) backport of BORE 7.0.1. The burst-penalty engine, the
 + * reweighting it drives, and the fork-time inheritance are upstream's; the
 + * per-task state lives in sched_entity's KABI-reserved slots
 + * (include/linux/sched.h).
@@ -135,7 +135,7 @@ index 0688f9b9e..b4001f5fb 100644
 +	  With a little impact to scheduling fairness, it may improve
 +	  responsiveness especially under heavy background workload.
 +
-+	  This is BORE 7.0.0 (firelzrd/bore-scheduler) backported to the
++	  This is BORE 7.0.1 (firelzrd/bore-scheduler) backported to the
 +	  android14-6.1 CFS scheduler: the burst penalty reweights the task
 +	  and is inherited at fork; the per-task state lives in GKI
 +	  KABI-reserved sched_entity slots, so the vendor ABI (module_layout)
@@ -233,13 +233,13 @@ new file mode 100644
 index 000000000..5ccf30c93
 --- /dev/null
 +++ b/kernel/sched/bore.c
-@@ -0,0 +1,377 @@
+@@ -0,0 +1,383 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + *  Burst-Oriented Response Enhancer (BORE) CPU Scheduler
 + *  Copyright (C) 2021-2025 Masahito Suzuki <firelzrd@gmail.com>
 + *
-+ *  android14-6.1 (CFS) backport of BORE 7.0.0: the burst-penalty engine, the
++ *  android14-6.1 (CFS) backport of BORE 7.0.1: the burst-penalty engine, the
 + *  reweighting it drives and the fork-time burst inheritance, on CFS.
 + */
 +#include <linux/cpuset.h>
@@ -369,11 +369,16 @@ index 000000000..5ccf30c93
 +	list_for_each_entry_rcu(t, &(p)->children, sibling)
 +#endif
 +
-+static inline u32 count_children_upto2(struct task_struct *p) {
-+	struct list_head *head = &p->children;
-+	struct list_head *first = READ_ONCE(head->next);
-+	struct list_head *second = READ_ONCE(first->next);
-+	return (first != head) + (second != head);
++static inline u32 count_children_upto2(struct task_struct *p)
++{
++	struct task_struct *child;
++	u32 count = 0;
++
++	list_for_each_entry_rcu(child, &p->children, sibling) {
++		if (++count >= 2)
++			break;
++	}
++	return count;
 +}
 +
 +static inline bool burst_cache_expired(struct bore_bc *bc, u64 now) {
@@ -561,6 +566,7 @@ index 000000000..5ccf30c93
 +	printk(KERN_INFO "%s %s by %s (android14-6.1 CFS backport, KMI-safe)\n",
 +		SCHED_BORE_PROGNAME, SCHED_BORE_VERSION, SCHED_BORE_AUTHOR);
 +
++	bore_reciprocal_lut[0] = 0;
 +	for (i = 1; i <= BURST_CACHE_SAMPLE_LIMIT; i++)
 +		bore_reciprocal_lut[i] = (u32)div64_u64(0xffffffffULL + i, i);
 +
