@@ -234,17 +234,21 @@ apply_remote_patch() {
     rm -f "$tmp"
 }
 
+upstream_setup_once() {
+    local script_file="$1"
+    shift
+    bash -s -- "$@" < "$script_file"
+}
+
 run_upstream_setup() {
-    local label="$1" url="$2" ref="${3:-}" script
-    script="$(fetch "$url")" || error "${label}: failed to download setup.sh!"
-    [ -n "$script" ] || error "${label}: setup.sh is empty!"
-    grep -q "^#!" <<< "$script" || error "${label}: setup.sh looks invalid (no shebang)!"
-    if [ -n "$ref" ]; then
-        log "Pinning ${label} to ${ref}"
-        printf '%s\n' "$script" | bash -s -- "$ref" || error "${label}: setup.sh failed!"
-    else
-        printf '%s\n' "$script" | bash || error "${label}: setup.sh failed!"
-    fi
+    local label="$1" url="$2" ref="${3:-}" script_file
+    script_file="$(mktemp)"
+    fetch -o "$script_file" "$url" || { rm -f "$script_file"; error "${label}: failed to download setup.sh!"; }
+    [ -s "$script_file" ] || { rm -f "$script_file"; error "${label}: setup.sh is empty!"; }
+    grep -q "^#!" "$script_file" || { rm -f "$script_file"; error "${label}: setup.sh looks invalid (no shebang)!"; }
+    [ -z "$ref" ] || log "Pinning ${label} to ${ref}"
+    retry 3 upstream_setup_once "$script_file" ${ref:+"$ref"} || { rm -f "$script_file"; error "${label}: setup.sh failed!"; }
+    rm -f "$script_file"
 }
 
 gki_defconfig_enable() {
