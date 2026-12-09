@@ -263,6 +263,12 @@ ksu_uapi_version() {
     grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
 }
 
+finalize_version_display() {
+    correct_version_display
+    [[ "${VARIANT_VERSION_DISPLAY:-}" =~ \(([0-9]+)/ ]] || return 0
+    github_env FINAL_KSU_VERSION_CODE "${BASH_REMATCH[1]}"
+}
+
 correct_version_display() {
     local -A version_labels=(
         [KSU]="KernelSU version"

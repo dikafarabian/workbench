@@ -54,7 +54,7 @@ else
 
     BUILD_SECONDS=$(( $(date +%s) - START_TIME ))
     log "Kleaf build completed in ${BUILD_SECONDS}s ✅"
-    correct_version_display
+    finalize_version_display
 
     log "Diagnostic: inspecting version-string sources..."
     cd "$KERNEL_DIR"
