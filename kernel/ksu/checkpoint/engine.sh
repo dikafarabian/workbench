@@ -244,6 +244,18 @@ sync_release_tag() {
     apply_and_push ".${key}.tag = \"${tag}\"" "CHECKPOINT: tag $(component_label "$key") ${tag} (${KERNEL_VERSION})"
 }
 
+record_version_code() {
+    local key="${COMPONENTS[0]}" code="${FINAL_KSU_VERSION_CODE:-}" previous
+    [ "$BUILD_OUTCOME" = "success" ] && [[ "$code" =~ ^[0-9]+$ ]] || return 0
+    previous="$(jq -r ".${key}.version // empty" "$MANIFEST")"
+    if [ -n "$previous" ] && [ "$code" -lt "$previous" ]; then
+        warn "checkpoint: ${key} version code DROPPED ${previous} -> ${code} — check the version source, last good value kept"
+        return 0
+    fi
+    [ "$code" != "$previous" ] || return 0
+    apply_and_push ".${key}.version = ${code}" "CHECKPOINT: version $(component_label "$key") ${code} (${KERNEL_VERSION})"
+}
+
 sync_mirrors() {
     local key pinned_ref
     for key in "${COMPONENTS[@]}"; do
@@ -327,6 +339,7 @@ main() {
 
     sync_mirrors
     init_remote
+    record_version_code
     prune_proposal_branches
 
     if ! any_candidate_used; then
