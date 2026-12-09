@@ -7,7 +7,8 @@
 # Integration: upstream automatic built-in setup.sh (Method 1)
 # ======================================================
 
-NOMOUNT_SETUP_URL="https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh"
+NOMOUNT_REF="master"
+NOMOUNT_SETUP_URL="https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/${NOMOUNT_REF}/kernel/setup.sh"
 NOMOUNT_SETUP="/tmp/nomount_setup.sh"
 
 log "Fetching NoMount setup script..."
@@ -25,7 +26,7 @@ else
 fi
 
 log "Integrating NoMount (built-in)..."
-( cd "$KERNEL_SRC" && bash "$NOMOUNT_SETUP" ) \
+( cd "$KERNEL_SRC" && bash "$NOMOUNT_SETUP" "$NOMOUNT_REF" ) \
     || { addon_skip "NoMount setup script failed — skipping"; rm -f "$NOMOUNT_SETUP"; return 0; }
 rm -f "$NOMOUNT_SETUP"
 
