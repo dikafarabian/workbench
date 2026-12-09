@@ -35,6 +35,14 @@ SUKISU_API_URL="$(mirror_forgejo_api sukisu_builtin)"
 
 SUKISU_RELEASE_TAG="$(fetch "${SUKISU_API_URL}/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
 if [ -z "$SUKISU_RELEASE_TAG" ]; then
+    SUKISU_RELEASE_TAG="$(jq -r '.sukisu_builtin.tag // empty' \
+        "${ROOT_DIR}/kernel/ksu/manifests/$(resolve_android_version)-${KERNEL_VERSION}.json" 2>/dev/null || true)"
+    if [ -n "$SUKISU_RELEASE_TAG" ] && susfs_active; then
+        git -C "$KSU_DIR" tag -f "v${SUKISU_RELEASE_TAG#v}" HEAD >/dev/null
+        warn "SukiSU-Nova: release API unreachable — using saved tag ${SUKISU_RELEASE_TAG}"
+    fi
+fi
+if [ -z "$SUKISU_RELEASE_TAG" ]; then
     SUKISU_RELEASE_TAG="$(git -C "$KSU_DIR" tag --sort=-v:refname 2>/dev/null | head -n 1 || true)"
 fi
 KSU_TAG_NAME="v${SUKISU_RELEASE_TAG#v}"
