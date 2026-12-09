@@ -1,10 +1,10 @@
 {
   "bakasu": {
-    "pin": "4ca505a878d9a3d9584417ef6b7fa443f2e516d5",
+    "pin": "6a9851e06ef5173af3f9b4c22231817bec5bb828",
     "skip": []
   },
   "susfs_bakasu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   },
   "sukisu": {
@@ -16,31 +16,31 @@
     "skip": []
   },
   "susfs_sukisu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   },
   "ksunext": {
-    "pin": "479bc73f31564acf0941c25f6159e4194321a1bf",
+    "pin": "038d337d07a856891758ad72b246374d89dccccd",
     "skip": []
   },
   "susfs_ksunext": {
-    "pin": "d791ce68f38f067f6489c0c8866e145a903b62e6",
+    "pin": "7c96c5b18c66f6a8f74dc4679ec6bc0a5f3188ef",
     "skip": []
   },
   "kowsu": {
-    "pin": "44758e199257bb973aa6ca5b3a393c1b21694408",
+    "pin": "9c3618dbf10ffb533b9d6dc6b3f1daf8bce1141a",
     "skip": []
   },
   "susfs_kowsu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   },
   "ksu": {
-    "pin": "eeb3bbf8359434f5596b8a7875b54ac4e5fc5495",
+    "pin": "b318656a8f1b7b8e7b3640054b03fa9ab4461a42",
     "skip": []
   },
   "susfs_ksu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   },
   "finasu": {
@@ -48,19 +48,19 @@
     "skip": []
   },
   "susfs_finasu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   },
   "midorisu": {
-    "pin": "44758e199257bb973aa6ca5b3a393c1b21694408",
+    "pin": "9c3618dbf10ffb533b9d6dc6b3f1daf8bce1141a",
     "skip": []
   },
   "midorisu_kow": {
-    "pin": "6c44e43a9c0ddc63211f45a812b2cf7caa9bd898",
+    "pin": "139645200737a6f8c8cd70c1c9aa0de82ed189f1",
     "skip": []
   },
   "susfs_midorisu": {
-    "pin": "f76b81f2a6bf98e4029cc0c823c054edbec29803",
+    "pin": "795ea7abd1049927665d36935b546a13a9d04a4f",
     "skip": []
   }
 }

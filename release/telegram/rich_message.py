@@ -13,7 +13,7 @@ VARIANT_DISPLAY = {
     "KSU": "KernelSU",
     "KOWSU": "KowSU",
     "KSUNEXT": "KernelSU-Next",
-    "SUKISU": "SukiSU-Ultra",
+    "SUKISU": "SukiSU-Nova",
     "BAKASU": "BakaSU",
     "FINASU": "FinaSU",
     "MIDORISU": "MidoriSU",

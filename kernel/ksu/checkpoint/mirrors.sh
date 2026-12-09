@@ -6,7 +6,7 @@
 
 declare -gA MIRROR_SOURCE_URL=(
     [bakasu]="https://github.com/Baka-SU/BakaSU"
-    [sukisu_builtin]="https://github.com/SukiSU-Ultra/SukiSU-Ultra"
+    [sukisu_builtin]="https://git.zako.shirkneko.top:20004/shirkneko/SukiSU"
     [ksunext]="https://github.com/pershoot/KernelSU-Next"
     [kowsu]="https://github.com/KOWX712/KernelSU"
     [finasu]="https://github.com/LyraVoid/FinaSU"
@@ -22,11 +22,17 @@ declare -gA MIRROR_SOURCE_URL=(
     [susfs_ksu]="https://gitlab.com/simonpunk/susfs4ksu.git"
 )
 
+declare -gA MIRROR_VERSION_BRANCH=(
+    [sukisu_builtin]="main"
+    [ksunext]="dev"
+    [midorisu_kow]="main"
+)
+
 MIRROR_OWNER="${MIRROR_OWNER:-dikafarabian}"
 
 declare -gA MIRROR_REPO=(
     [bakasu]="${MIRROR_OWNER}/BakaSU"
-    [sukisu_builtin]="${MIRROR_OWNER}/SukiSU-Ultra"
+    [sukisu_builtin]="${MIRROR_OWNER}/SukiSU-Nova"
     [ksunext]="${MIRROR_OWNER}/KernelSU-Next"
     [kowsu]="${MIRROR_OWNER}/KernelSU"
     [finasu]="${MIRROR_OWNER}/FinaSU"
@@ -51,6 +57,16 @@ mirror_source_url() {
             ;;
     esac
     echo "${override:-${MIRROR_SOURCE_URL[$key]:-}}"
+}
+
+mirror_forgejo_api() {
+    local url host path
+    url="$(mirror_source_url "$1")"
+    url="${url%.git}"
+    host="${url#https://}"
+    path="${host#*/}"
+    host="${host%%/*}"
+    echo "https://${host}/api/v1/repos/${path}"
 }
 
 mirror_clone_url() {
@@ -115,6 +131,69 @@ mirror_sync() {
     mirrored_ref="$(git ls-remote --heads "$url" "refs/heads/$(mirror_branch "$key" "$version_label")" 2>/dev/null | awk '{print $1}')" || true
     [ "$mirrored_ref" = "$ref" ] && return 0
     mirror_promote "$key" "$ref" "$version_label"
+}
+
+mirror_base_commit_count() {
+    local key="$1" version_label="$2"
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local tmp; tmp="$(mktemp -d)"
+    if run_quiet git clone -q --bare --filter=tree:0 --single-branch -b "$(mirror_base_branch "$key" "$version_label")" "$url" "$tmp"; then
+        git -C "$tmp" rev-list --count HEAD
+    fi
+    rm -rf "$tmp"
+}
+
+mirror_base_branch() {
+    echo "base/$2/$1"
+}
+
+mirror_sync_base() {
+    local key="$1" version_label="$2"
+    local branch="${MIRROR_VERSION_BRANCH[$key]:-}"
+    [ -n "$branch" ] || return 0
+    local src; src="$(mirror_source_url "$key")"
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local dst; dst="$(mirror_push_url "$key")" || return 0
+    local base; base="$(mirror_base_branch "$key" "$version_label")"
+
+    local tip
+    tip="$(timeout 60 git ls-remote --heads "$src" "refs/heads/${branch}" 2>/dev/null | awk '{print $1}')" || true
+    if [ -z "$tip" ]; then
+        warn "mirror: ${key} — upstream ${branch} unreachable, ${base} not refreshed"
+        return 0
+    fi
+    local mirrored
+    mirrored="$(git ls-remote --heads "$url" "refs/heads/${base}" 2>/dev/null | awk '{print $1}')" || true
+    [ "$mirrored" = "$tip" ] && return 0
+
+    local tmp; tmp="$(mktemp -d)"
+    if (
+        cd "$tmp" || exit 1
+        git init -q --bare
+        run_quiet git fetch "$src" "$tip" || exit 1
+        git push -q "$dst" "${tip}:refs/heads/${base}" --force
+    ); then
+        log "mirror: ${key} ${base} -> ${tip:0:12} ✅"
+    else
+        warn "mirror: ${key} — failed to refresh ${base} (non-fatal)"
+    fi
+    rm -rf "$tmp"
+}
+
+mirror_restore_base() {
+    local key="$1" target_dir="$2" version_label="$3"
+    local branch="${MIRROR_VERSION_BRANCH[$key]:-}"
+    [ -n "$branch" ] || return 0
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local base; base="$(mirror_base_branch "$key" "$version_label")"
+
+    if run_quiet git -C "$target_dir" fetch -q "$url" "refs/heads/${base}" \
+        && git -C "$target_dir" update-ref "refs/heads/${branch}" FETCH_HEAD \
+        && git -C "$target_dir" update-ref "refs/remotes/origin/${branch}" FETCH_HEAD; then
+        log "mirror: ${key} version base restored from ${base} ✅"
+    else
+        warn "mirror: ${key} — ${base} unavailable, version code may be wrong"
+    fi
 }
 
 mirror_preseed() {

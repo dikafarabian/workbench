@@ -21,26 +21,6 @@ MAKE_ARGS=(
     -j"$(nproc --all)"
 )
 
-declare -A KBUILD_VERSION_LABEL=(
-    [KSU]="KernelSU version"
-    [KOWSU]="KernelSU version"
-    [KSUNEXT]="KernelSU-Next version"
-    [SUKISU]="SukiSU-Ultra version"
-    [BAKASU]="BakaSU version code"
-    [FINASU]="KernelSU version"
-)
-
-correct_version_display() {
-    local label="${KBUILD_VERSION_LABEL[$KERNEL_VARIANT]:-}" real_code real_display
-    [ -n "$label" ] && [ -n "${KSU_TAG_NAME:-}" ] || return 0
-    real_code="$(grep -oP -- "-- ${label}: \K[0-9]+" "$KBUILD_LOG" | tail -1 || true)"
-    [ -n "$real_code" ] || return 0
-    real_display="$(format_ksu_version "$KSU_TAG_NAME" "$real_code" "${KSU_UAPI_VERSION:-}")"
-    [ "$real_display" = "${VARIANT_VERSION_DISPLAY:-}" ] \
-        || log "Correcting VARIANT_VERSION_DISPLAY to match real Kbuild-computed version: ${real_display} (was: ${VARIANT_VERSION_DISPLAY:-unset})"
-    export VARIANT_VERSION_DISPLAY="$real_display"
-}
-
 mkdir -p "$LTO_CACHE_DIR"
 
 LD_JOBS=$(( $(nproc --all) / 2 ))
@@ -102,7 +82,7 @@ else
     START_TIME=$(date +%s)
 
     KBUILD_LOG="${OUT_DIR}/.luminaire_kbuild.log"
-    make "${MAKE_ARGS[@]}" CC="$CC_ARG" | tee "$KBUILD_LOG" || error "Build failed!"
+    make "${MAKE_ARGS[@]}" CC="$CC_ARG" KALLSYMS_EXTRA_PASS=1 | tee "$KBUILD_LOG" || error "Build failed!"
 
     BUILD_SECONDS=$(( $(date +%s) - START_TIME ))
     log "Build completed in ${BUILD_SECONDS}s ✅"

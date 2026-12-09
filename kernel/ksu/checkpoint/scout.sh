@@ -105,6 +105,22 @@ track_commit() {
     resolve_component "$key" "$prefix" "$latest"
 }
 
+track_forgejo_commit() {
+    local key="$1" prefix="$2" label="$3" branch="$4" latest
+    latest="$(latest_sha_or_empty "$label" "$(mirror_forgejo_api "$key")/branches/${branch}" '.commit.id')"
+    resolve_component "$key" "$prefix" "$latest"
+}
+
+track_forgejo_release() {
+    local key="$1" prefix="$2" label="$3" source_key="$4" api tag latest=""
+    api="$(mirror_forgejo_api "$source_key")"
+    tag="$(latest_sha_or_empty "${label} release" "${api}/releases/latest" '.tag_name')"
+    if [ -n "$tag" ]; then
+        latest="$(latest_sha_or_empty "$label" "${api}/commits?sha=${tag}&limit=1" '.[0].sha')"
+    fi
+    resolve_component "$key" "$prefix" "$latest"
+}
+
 track_release() {
     local key="$1" prefix="$2" label="$3" repo="$4" tag latest=""
     tag="$(latest_sha_or_empty "${label} release" "${GITHUB_API}/${repo}/releases/latest" '.tag_name')"
@@ -142,10 +158,10 @@ case "$KERNEL_VARIANT" in
         ;;
     SUKISU)
         if susfs_active; then
-            track_commit sukisu_builtin SUKISU_BUILTIN "SukiSU-Ultra (builtin)" SukiSU-Ultra/SukiSU-Ultra builtin
+            track_forgejo_commit sukisu_builtin SUKISU_BUILTIN "SukiSU-Nova (builtin)" builtin
             track_susfs susfs_sukisu SUSFS_SUKISU "SuSFS (SukiSU pairing)"
         else
-            track_release sukisu SUKISU "SukiSU-Ultra" SukiSU-Ultra/SukiSU-Ultra
+            track_forgejo_release sukisu SUKISU "SukiSU-Nova" sukisu_builtin
         fi
         ;;
     BAKASU)

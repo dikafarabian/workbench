@@ -77,10 +77,6 @@
       "name": "BBG",
       "versions": ["5.10", "5.15", "6.1", "6.6", "6.12"]
     },
-    "wireguard": {
-      "name": "WireGuard",
-      "versions": ["5.10", "5.15", "6.1", "6.6", "6.12"]
-    },
     "le9uo": {
       "name": "le9uo",
       "versions": ["6.1", "6.6"]

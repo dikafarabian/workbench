@@ -3,10 +3,10 @@
 # ======================================================
 # 📦 ADDON — LZ4KD (ZRAM compression optimization)
 # ======================================================
-# Source: https://github.com/SukiSU-Ultra/SukiSU_patch (other/zram/)
+# Source: https://github.com/SukiSU-Nova/SukiSU_patch (other/zram/)
 # ======================================================
 
-LZ4KD_RAW_BASE="https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU_patch/main/other/zram"
+LZ4KD_RAW_BASE="https://raw.githubusercontent.com/SukiSU-Nova/SukiSU_patch/main/other/zram"
 cd "${KERNEL_SRC}"
 
 log "Downloading LZ4KD source files..."

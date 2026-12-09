@@ -46,13 +46,15 @@ if [ "${DRY_RUN:-false}" = "true" ]; then
     write_dry_run_image "${KLEAF_OUT_DIR}/Image"
     BUILD_SECONDS=0
 else
+    KBUILD_LOG="${WORKSPACE_DIR}/.luminaire_kbuild.log"
     cd "$KERNEL_DIR"
-    tools/bazel build "${KLEAF_ARGS[@]}" //common:kernel_aarch64 \
+    tools/bazel build "${KLEAF_ARGS[@]}" //common:kernel_aarch64 2>&1 | tee "$KBUILD_LOG" \
         || error "Kleaf build failed!"
     cd "$ROOT_DIR"
 
     BUILD_SECONDS=$(( $(date +%s) - START_TIME ))
     log "Kleaf build completed in ${BUILD_SECONDS}s ✅"
+    correct_version_display
 
     log "Diagnostic: inspecting version-string sources..."
     cd "$KERNEL_DIR"

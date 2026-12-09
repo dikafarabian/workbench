@@ -184,11 +184,6 @@ github_commit_count() {
         | sed -n 's/^[Ll]ink:.*page=\([0-9]*\)>; rel="last".*/\1/p'
 }
 
-github_latest_release_tag() {
-    github_api "https://api.github.com/repos/$1/releases/latest" 2>/dev/null \
-        | jq -r '.tag_name // empty'
-}
-
 latest_release_asset_url() {
     local repo="$1" suffix="$2"
     github_api "https://api.github.com/repos/${repo}/releases/latest" \
@@ -239,17 +234,21 @@ apply_remote_patch() {
     rm -f "$tmp"
 }
 
+upstream_setup_once() {
+    local script_file="$1"
+    shift
+    bash -s -- "$@" < "$script_file"
+}
+
 run_upstream_setup() {
-    local label="$1" url="$2" ref="${3:-}" script
-    script="$(fetch "$url")" || error "${label}: failed to download setup.sh!"
-    [ -n "$script" ] || error "${label}: setup.sh is empty!"
-    grep -q "^#!" <<< "$script" || error "${label}: setup.sh looks invalid (no shebang)!"
-    if [ -n "$ref" ]; then
-        log "Pinning ${label} to ${ref}"
-        printf '%s\n' "$script" | bash -s -- "$ref" || error "${label}: setup.sh failed!"
-    else
-        printf '%s\n' "$script" | bash || error "${label}: setup.sh failed!"
-    fi
+    local label="$1" url="$2" ref="${3:-}" script_file
+    script_file="$(mktemp)"
+    fetch -o "$script_file" "$url" || { rm -f "$script_file"; error "${label}: failed to download setup.sh!"; }
+    [ -s "$script_file" ] || { rm -f "$script_file"; error "${label}: setup.sh is empty!"; }
+    grep -q "^#!" "$script_file" || { rm -f "$script_file"; error "${label}: setup.sh looks invalid (no shebang)!"; }
+    [ -z "$ref" ] || log "Pinning ${label} to ${ref}"
+    retry 3 upstream_setup_once "$script_file" ${ref:+"$ref"} || { rm -f "$script_file"; error "${label}: setup.sh failed!"; }
+    rm -f "$script_file"
 }
 
 gki_defconfig_enable() {
@@ -261,16 +260,32 @@ gki_defconfig_enable() {
 }
 
 ksu_uapi_version() {
-    grep -oP 'KERNEL_SU_UAPI_VERSION\s*[=,]\s*\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
+    grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' "$1/uapi/supercall.h" 2>/dev/null | head -n 1 || true
+}
+
+correct_version_display() {
+    local -A version_labels=(
+        [KSU]="KernelSU version"
+        [KOWSU]="KernelSU version"
+        [KSUNEXT]="KernelSU-Next version"
+        [SUKISU]="SukiSU(-Nova)? version"
+        [BAKASU]="BakaSU version code"
+        [FINASU]="KernelSU version"
+    )
+    local label="${version_labels[$KERNEL_VARIANT]:-}" real_code real_display
+    [ -n "$label" ] && [ -n "${KSU_TAG_NAME:-}" ] || return 0
+    real_code="$(grep -oP -- "-- ${label}: \K[0-9]+" "$KBUILD_LOG" | tail -1 || true)"
+    [ -n "$real_code" ] || { warn "No '${label}' line in the kernel build log — keeping ${VARIANT_VERSION_DISPLAY:-unset}"; return 0; }
+    real_display="$(format_ksu_version "$KSU_TAG_NAME" "$real_code" "${KSU_UAPI_VERSION:-}")"
+    [ "$real_display" = "${VARIANT_VERSION_DISPLAY:-}" ] \
+        || log "Correcting VARIANT_VERSION_DISPLAY to match real Kbuild-computed version: ${real_display} (was: ${VARIANT_VERSION_DISPLAY:-unset})"
+    export VARIANT_VERSION_DISPLAY="$real_display"
 }
 
 format_ksu_version() {
-    local tag="$1" code="$2" uapi="${3:-}"
-    if [ -n "$uapi" ]; then
-        echo "${tag} (${code}/${uapi})"
-    else
-        echo "${tag} (${code})"
-    fi
+    local tag="$1" code="${2:-}" uapi="${3:-}"
+    [ -n "$code" ] || { echo "$tag"; return; }
+    echo "${tag} (${code}${uapi:+/${uapi}})"
 }
 
 cache_freshness_note() {
@@ -316,7 +331,7 @@ variant_display_name() {
         KSU)     echo "KernelSU" ;;
         KOWSU)   echo "KowSU" ;;
         KSUNEXT) echo "KernelSU-Next" ;;
-        SUKISU)  echo "SukiSU-Ultra" ;;
+        SUKISU)  echo "SukiSU-Nova" ;;
         BAKASU)  echo "BakaSU" ;;
         FINASU)  echo "FinaSU" ;;
         MIDORISU) echo "MidoriSU" ;;

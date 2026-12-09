@@ -231,12 +231,27 @@ propose_skip() {
     file_proposal "$key" "$ref" "$others"
 }
 
+sync_release_tag() {
+    local key="$1" tag current
+    [ "$key" = "sukisu_builtin" ] || return 0
+    tag="$(fetch "$(mirror_forgejo_api "$key")/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
+    if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        warn "checkpoint: ${key} release tag unreachable — keeping the saved one"
+        return 0
+    fi
+    current="$(jq -r ".${key}.tag // \"\"" "$MANIFEST")"
+    [ "$tag" != "$current" ] || return 0
+    apply_and_push ".${key}.tag = \"${tag}\"" "CHECKPOINT: tag $(component_label "$key") ${tag} (${KERNEL_VERSION})"
+}
+
 sync_mirrors() {
     local key pinned_ref
     for key in "${COMPONENTS[@]}"; do
         pinned_ref="$(jq -r ".${key}.pin // \"\"" "$MANIFEST" 2>/dev/null || true)"
         [ -n "$pinned_ref" ] || continue
         mirror_sync "$key" "$pinned_ref" "$MIRROR_LABEL"
+        mirror_sync_base "$key" "$MIRROR_LABEL"
+        sync_release_tag "$key"
     done
 }
 
@@ -297,6 +312,10 @@ handle_failed_candidate() {
             log "checkpoint: ${key} candidate ${ref:0:12} left untouched — build failed in an unrelated stage (run_release), ${tail}"
             ;;
         candidate)
+            if [[ "$key" == susfs_* ]] && [ "${CHECKPOINT_ROOT_OK:-false}" != "true" ]; then
+                log "checkpoint: ${key} candidate ${ref:0:12} left untouched — build failed in the root solution step before SuSFS was applied, ${tail}"
+                return 0
+            fi
             warn "checkpoint: ${key} candidate ${ref:0:12} failed on kernel ${KERNEL_VERSION} — not skipped yet, opening proposal for approval"
             propose_skip "$key" "$ref"
             ;;

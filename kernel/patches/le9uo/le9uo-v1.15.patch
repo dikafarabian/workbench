@@ -334,9 +334,9 @@ index 74a933fa0..3083d90a2 100644
 +			!can_reclaim_anon_pages(memcg, pgdat->node_id, sc))
 +		return 0;
 +
- 	/* see the comment on MEMCG_NR_GENS */
- 	if (!lruvec_is_sizable(lruvec, sc))
- 		return seg != MEMCG_LRU_TAIL ? MEMCG_LRU_TAIL : MEMCG_LRU_YOUNG;
+ 	/*
+ 	 * For kswapd, mem_cgroup_calculate_protection() has already
+ 	 * been called during the top-down cgroup traversal.
 @@ -6660,6 +6809,8 @@ static void shrink_node(pg_data_t *pgdat, struct scan_control *sc)
  
  	prepare_scan_count(pgdat, sc);
