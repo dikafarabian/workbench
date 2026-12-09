@@ -1,7 +1,8 @@
 {
   "bakasu": {
     "pin": "ed3c98302882e9e47b03e71586962d9dd4d151ec",
-    "skip": []
+    "skip": [],
+    "version": 35306
   },
   "susfs_bakasu": {
     "pin": "84b95fd9aa1e653a8a876ccfb7ef47cff4e47586",
