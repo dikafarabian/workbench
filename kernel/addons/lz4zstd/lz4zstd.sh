@@ -7,7 +7,8 @@
 # Source: https://github.com/torvalds/linux (v6.15)
 
 LZ4ZSTD_PATCH_BASE="https://raw.githubusercontent.com/mrcxlinux/kernel_patches/main/zram"
-ZSTD_SRC_BASE="https://raw.githubusercontent.com/torvalds/linux/v6.15"
+ZSTD_SRC_REPO="https://github.com/torvalds/linux"
+ZSTD_SRC_TAG="v6.15"
 cd "${KERNEL_SRC}"
 
 log "Downloading LZ4 patch..."
@@ -147,8 +148,15 @@ ZSTD_FILES=(
     include/linux/zstd_errors.h
 )
 
+clone_zstd_sources() {
+    local dest="$1"
+    rm -rf "$dest"
+    git clone -q --depth=1 --branch "$ZSTD_SRC_TAG" --filter=blob:none --sparse "$ZSTD_SRC_REPO" "$dest" \
+        && git -C "$dest" sparse-checkout set --no-cone '/lib/zstd/' '/include/linux/zstd*.h'
+}
+
 replace_zstd_source() {
-    log "Downloading ZSTD 1.5.7 source tree from torvalds/linux v6.15..."
+    log "Fetching ZSTD 1.5.7 source tree from torvalds/linux ${ZSTD_SRC_TAG}..."
 
     if grep -q "ZSTD_VERSION_RELEASE  7" include/linux/zstd_lib.h 2>/dev/null; then
         log "LZ4/ZSTD: ZSTD 1.5.7 already applied, skipping."
@@ -157,11 +165,14 @@ replace_zstd_source() {
 
     local staging f
     staging=$(mktemp -d)
+    if ! retry 3 run_quiet clone_zstd_sources "${staging}/linux"; then
+        warn "LZ4/ZSTD: failed to clone ${ZSTD_SRC_TAG} — skipping ZSTD bump, keeping existing 1.4.10 source"
+        rm -rf "$staging"
+        return 0
+    fi
     for f in "${ZSTD_FILES[@]}"; do
-        mkdir -p "${staging}/$(dirname "$f")"
-        if ! retry 4 fetch \
-                -o "${staging}/${f}" "${ZSTD_SRC_BASE}/${f}"; then
-            warn "LZ4/ZSTD: failed to download ${f} from v6.15 — skipping ZSTD bump, keeping existing 1.4.10 source"
+        if [ ! -s "${staging}/linux/${f}" ]; then
+            warn "LZ4/ZSTD: ${f} missing from ${ZSTD_SRC_TAG} — skipping ZSTD bump, keeping existing 1.4.10 source"
             rm -rf "$staging"
             return 0
         fi
@@ -169,7 +180,7 @@ replace_zstd_source() {
 
     for f in "${ZSTD_FILES[@]}"; do
         mkdir -p "$(dirname "$f")"
-        cp "${staging}/${f}" "$f"
+        cp "${staging}/linux/${f}" "$f"
     done
     rm -rf "$staging"
 
