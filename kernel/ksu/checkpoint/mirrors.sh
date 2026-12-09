@@ -22,6 +22,10 @@ declare -gA MIRROR_SOURCE_URL=(
     [susfs_ksu]="https://gitlab.com/simonpunk/susfs4ksu.git"
 )
 
+declare -gA MIRROR_VERSION_BRANCH=(
+    [sukisu_builtin]="main"
+)
+
 MIRROR_OWNER="${MIRROR_OWNER:-dikafarabian}"
 
 declare -gA MIRROR_REPO=(
@@ -125,6 +129,58 @@ mirror_sync() {
     mirrored_ref="$(git ls-remote --heads "$url" "refs/heads/$(mirror_branch "$key" "$version_label")" 2>/dev/null | awk '{print $1}')" || true
     [ "$mirrored_ref" = "$ref" ] && return 0
     mirror_promote "$key" "$ref" "$version_label"
+}
+
+mirror_base_branch() {
+    echo "base/$2/$1"
+}
+
+mirror_sync_base() {
+    local key="$1" version_label="$2"
+    local branch="${MIRROR_VERSION_BRANCH[$key]:-}"
+    [ -n "$branch" ] || return 0
+    local src; src="$(mirror_source_url "$key")"
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local dst; dst="$(mirror_push_url "$key")" || return 0
+    local base; base="$(mirror_base_branch "$key" "$version_label")"
+
+    local tip
+    tip="$(timeout 60 git ls-remote --heads "$src" "refs/heads/${branch}" 2>/dev/null | awk '{print $1}')" || true
+    if [ -z "$tip" ]; then
+        warn "mirror: ${key} — upstream ${branch} unreachable, ${base} not refreshed"
+        return 0
+    fi
+    local mirrored
+    mirrored="$(git ls-remote --heads "$url" "refs/heads/${base}" 2>/dev/null | awk '{print $1}')" || true
+    [ "$mirrored" = "$tip" ] && return 0
+
+    local tmp; tmp="$(mktemp -d)"
+    if (
+        cd "$tmp" || exit 1
+        git init -q --bare
+        run_quiet git fetch "$src" "$tip" || exit 1
+        git push -q "$dst" "${tip}:refs/heads/${base}" --force
+    ); then
+        log "mirror: ${key} ${base} -> ${tip:0:12} ✅"
+    else
+        warn "mirror: ${key} — failed to refresh ${base} (non-fatal)"
+    fi
+    rm -rf "$tmp"
+}
+
+mirror_restore_base() {
+    local key="$1" target_dir="$2" version_label="$3"
+    local branch="${MIRROR_VERSION_BRANCH[$key]:-}"
+    [ -n "$branch" ] || return 0
+    local url; url="$(mirror_clone_url "$key")" || return 0
+    local base; base="$(mirror_base_branch "$key" "$version_label")"
+
+    if run_quiet git -C "$target_dir" fetch -q "$url" "refs/heads/${base}" \
+        && git -C "$target_dir" update-ref "refs/heads/${branch}" FETCH_HEAD; then
+        log "mirror: ${key} version base restored from ${base} ✅"
+    else
+        warn "mirror: ${key} — ${base} unavailable, version code may be wrong"
+    fi
 }
 
 mirror_preseed() {
