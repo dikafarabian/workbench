@@ -237,7 +237,7 @@ apply_remote_patch() {
 upstream_setup_once() {
     local script_file="$1"
     shift
-    timeout "${UPSTREAM_SETUP_TIMEOUT:-300}" bash -s -- "$@" < "$script_file"
+    timeout "${UPSTREAM_SETUP_TIMEOUT:-120}" bash -s -- "$@" < "$script_file"
 }
 
 try_upstream_setup() {
