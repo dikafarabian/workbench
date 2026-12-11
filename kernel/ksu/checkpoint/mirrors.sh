@@ -170,7 +170,7 @@ mirror_sync_base() {
     if (
         cd "$tmp" || exit 1
         git init -q --bare
-        run_quiet git fetch "$src" "$tip" || exit 1
+        run_quiet timeout "${MIRROR_BASE_FETCH_TIMEOUT:-180}" git fetch "$src" "$tip" || exit 1
         git push -q "$dst" "${tip}:refs/heads/${base}" --force
     ); then
         log "mirror: ${key} ${base} -> ${tip:0:12} ✅"
