@@ -3,14 +3,9 @@
 # ======================================================
 # 🔑 ROOT SOLUTION — Shared Steps
 # ======================================================
-# Steps every variant in variants/ runs: preseed, setup, version, configs
+# Steps every variant in variants/ runs: mirror clone, setup, version, configs
 
 source "${ROOT_DIR}/kernel/ksu/checkpoint/mirrors.sh"
-
-ksu_preseed() {
-    local key="$1" ref_var="${1^^}_REF" candidate_var="CANDIDATE_${1^^}"
-    mirror_preseed "$key" "$KSU_DIR" "${!ref_var:-}" "${!candidate_var:-false}"
-}
 
 ksu_patcher() {
     python3 "${ROOT_DIR}/kernel/ksu/variants/${KERNEL_VARIANT,,}/$1" "${@:2}"
@@ -29,25 +24,23 @@ ksu_fall_back_to_pin() {
 }
 
 ksu_integrate() {
-    local name="$1" setup_url="$2" setup_ref="$3" preseed_key="${4:-}"
+    local name="$1" setup_url="$2" setup_ref="$3" key="$4" pinned_var="${4^^}_REF"
     log "Integrating ${name}..."
     cd "$KERNEL_SRC"
-    local preseeded=false
-    if [ -n "$preseed_key" ] && ksu_preseed "$preseed_key"; then
-        preseeded=true
+    if ! mirror_clone "$key" "$KSU_DIR" "$setup_ref"; then
+        ksu_fall_back_to_pin "$key" || error "${name}: ${setup_ref:0:12} not found on the mirror!"
+        setup_ref="${!pinned_var}"
+        mirror_clone "$key" "$KSU_DIR" "$setup_ref" || error "${name}: pin ${setup_ref:0:12} not found on the mirror!"
     fi
     if ! try_upstream_setup "$name" "$setup_url" "$setup_ref"; then
-        if [ -z "$preseed_key" ] || ! ksu_fall_back_to_pin "$preseed_key"; then
-            error "${name}: setup.sh failed!"
-        fi
-        local pinned_var="${preseed_key^^}_REF"
+        ksu_fall_back_to_pin "$key" || error "${name}: setup.sh failed!"
         setup_ref="${!pinned_var}"
-        ksu_preseed "$preseed_key" && preseeded=true
+        mirror_clone "$key" "$KSU_DIR" "$setup_ref" || error "${name}: pin ${setup_ref:0:12} not found on the mirror!"
         run_upstream_setup "$name" "$setup_url" "$setup_ref"
     fi
     [ -d "$KSU_DIR" ] || error "${name}: $(basename "$KSU_DIR") dir not found after setup!"
     verify_pinned_ref "$name" "$KSU_DIR" "$setup_ref"
-    [ "$preseeded" != "true" ] || mirror_restore_base "$preseed_key" "$KSU_DIR"
+    mirror_restore_base "$key" "$KSU_DIR"
     cd "$ROOT_DIR"
     log "${name} integrated ✅"
 }
@@ -64,21 +57,16 @@ ksu_publish_version() {
 }
 
 ksu_apply_pinned_commit() {
-    local key="$1" offset="$2" label="$3" ref_var="${1^^}_REF" candidate_var="CANDIDATE_${1^^}"
+    local key="$1" offset="$2" label="$3" ref_var="${1^^}_REF"
     local ref="${!ref_var:-}" suffix="" patch_file mirror_url
     [ -n "$ref" ] || error "${label}: no ${key} ref resolved!"
     [ "$offset" -eq 0 ] || suffix="~${offset}"
+    mirror_url="$(mirror_clone_url "$key")" || error "${label}: no mirror configured for ${key}!"
     patch_file="$(mktemp)"
-    mirror_url="$(mirror_clone_url "$key" 2>/dev/null || true)"
-    if [ "${!candidate_var:-false}" != "true" ] && [ -n "$mirror_url" ] \
-        && fetch -o "$patch_file" "${mirror_url%.git}/commit/${ref}${suffix}.patch" 2>/dev/null \
-        && [ -s "$patch_file" ]; then
-        log "${label}: ${ref:0:12}${suffix} from mirror"
-    else
-        fetch -o "$patch_file" "$(mirror_source_url "$key" | sed 's/\.git$//')/commit/${ref}${suffix}.patch" \
-            || error "${label}: failed to download ${ref:0:12}${suffix}!"
-        log "${label}: ${ref:0:12}${suffix} from upstream"
-    fi
+    fetch -o "$patch_file" "${mirror_url%.git}/commit/${ref}${suffix}.patch" \
+        || error "${label}: failed to download ${ref:0:12}${suffix} from the mirror!"
+    [ -s "$patch_file" ] || error "${label}: ${ref:0:12}${suffix} patch is empty!"
+    log "${label}: ${ref:0:12}${suffix} from mirror"
     apply_patch "$label" "$patch_file" "$KSU_DIR" --fuzz=3
     rm -f "$patch_file"
 }

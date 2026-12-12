@@ -8,14 +8,14 @@
 KSU_DIR="${KERNEL_SRC}/KernelSU"
 
 SUKISU_BRANCH="main"
-SUKISU_PRESEED_KEY=""
+SUKISU_MIRROR_KEY="sukisu"
 if susfs_active; then
     SUKISU_BRANCH="builtin"
     SUKISU_REF="${SUKISU_BUILTIN_REF:-$SUKISU_BRANCH}"
-    SUKISU_PRESEED_KEY="sukisu_builtin"
+    SUKISU_MIRROR_KEY="sukisu_builtin"
 fi
 
-ksu_integrate "SukiSU-Nova" "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" "${SUKISU_REF:-}" "$SUKISU_PRESEED_KEY"
+ksu_integrate "SukiSU-Nova" "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" "${SUKISU_REF:-}" "$SUKISU_MIRROR_KEY"
 
 log "Applying Luminaire branding..."
 ksu_patcher branding.py "${KSU_DIR}/kernel" "$SUKISU_BRANCH" \
@@ -30,25 +30,16 @@ if susfs_active; then
     log "fall-through compat patched ✅"
 fi
 
-SUKISU_SOURCE_URL="$(mirror_source_url sukisu_builtin)"
-SUKISU_API_URL="$(mirror_forgejo_api sukisu_builtin)"
-
-SUKISU_RELEASE_TAG="$(fetch "${SUKISU_API_URL}/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
+SUKISU_RELEASE_TAG="$(git -C "$KSU_DIR" tag -l 'v[0-9]*' --sort=-v:refname 2>/dev/null | head -n 1 || true)"
 if [ -z "$SUKISU_RELEASE_TAG" ]; then
     SUKISU_RELEASE_TAG="$(jq -r '.sukisu_builtin.tag // empty' \
         "${ROOT_DIR}/kernel/ksu/manifests/$(resolve_android_version)-${KERNEL_VERSION}.json" 2>/dev/null || true)"
-    if [ -n "$SUKISU_RELEASE_TAG" ] && susfs_active; then
-        git -C "$KSU_DIR" tag -f "v${SUKISU_RELEASE_TAG#v}" HEAD >/dev/null
-        warn "SukiSU-Nova: release API unreachable — using saved tag ${SUKISU_RELEASE_TAG}"
-    fi
-fi
-if [ -z "$SUKISU_RELEASE_TAG" ]; then
-    SUKISU_RELEASE_TAG="$(git -C "$KSU_DIR" tag --sort=-v:refname 2>/dev/null | head -n 1 || true)"
+    [ -z "$SUKISU_RELEASE_TAG" ] || warn "SukiSU-Nova: no release tag on the mirror clone — using saved tag ${SUKISU_RELEASE_TAG}"
 fi
 KSU_TAG_NAME="v${SUKISU_RELEASE_TAG#v}"
 [ "$KSU_TAG_NAME" != "v" ] || KSU_TAG_NAME="unknown"
 
-SUKISU_MANAGER_UAPI="$(fetch "${SUKISU_SOURCE_URL}/raw/branch/main/uapi/supercall.h" 2>/dev/null \
+SUKISU_MANAGER_UAPI="$(git -C "$KSU_DIR" show refs/remotes/origin/main:uapi/supercall.h 2>/dev/null \
     | grep -oP 'KERNEL_SU_UAPI_VERSION(?:\s*[=,]\s*|\s+)\K[0-9]+' | head -n 1 || true)"
 KSU_UAPI_VERSION="$(ksu_uapi_version "$KSU_DIR")"
 if [ -z "$SUKISU_MANAGER_UAPI" ]; then
