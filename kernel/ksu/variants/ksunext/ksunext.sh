@@ -7,12 +7,10 @@
 
 KSU_DIR="${KERNEL_SRC}/KernelSU-Next"
 
-KSUNEXT_REPO_URL="https://github.com/pershoot/KernelSU-Next"
 KSUNEXT_SETUP_URL="https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh"
 
 ksu_integrate "KernelSU-Next" "$KSUNEXT_SETUP_URL" "${KSUNEXT_REF:-dev-susfs}" ksunext
 
-git -C "$KSU_DIR" fetch --force "$KSUNEXT_REPO_URL" "refs/heads/dev:refs/remotes/origin/dev" 2>/dev/null || true
 [ -f "$KSU_DIR/.git/shallow" ] && git -C "$KSU_DIR" fetch --unshallow 2>/dev/null || true
 
 log "Applying Luminaire branding..."

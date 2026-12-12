@@ -177,13 +177,6 @@ github_api() {
     retry 3 curl -fsSL --connect-timeout 15 --max-time 30 "${GITHUB_AUTH_ARGS[@]}" "$1"
 }
 
-github_commit_count() {
-    local repo="$1" branch="$2"
-    curl -sI --connect-timeout 15 --max-time 30 "${GITHUB_AUTH_ARGS[@]}" \
-        "https://api.github.com/repos/${repo}/commits?sha=${branch}&per_page=1" 2>/dev/null \
-        | sed -n 's/^[Ll]ink:.*page=\([0-9]*\)>; rel="last".*/\1/p'
-}
-
 latest_release_asset_url() {
     local repo="$1" suffix="$2"
     github_api "https://api.github.com/repos/${repo}/releases/latest" \

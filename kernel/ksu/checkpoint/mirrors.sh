@@ -7,6 +7,7 @@
 declare -gA MIRROR_SOURCE_URL=(
     [bakasu]="https://github.com/Baka-SU/BakaSU"
     [sukisu_builtin]="https://git.zako.shirkneko.top:20004/shirkneko/SukiSU"
+    [sukisu]="https://git.zako.shirkneko.top:20004/shirkneko/SukiSU"
     [ksunext]="https://github.com/pershoot/KernelSU-Next"
     [kowsu]="https://github.com/KOWX712/KernelSU"
     [finasu]="https://github.com/LyraVoid/FinaSU"
@@ -24,6 +25,7 @@ declare -gA MIRROR_SOURCE_URL=(
 
 declare -gA MIRROR_VERSION_BRANCH=(
     [sukisu_builtin]="main"
+    [sukisu]="main"
     [ksunext]="dev"
     [midorisu_kow]="main"
 )
@@ -33,6 +35,7 @@ MIRROR_OWNER="${MIRROR_OWNER:-dikafarabian}"
 declare -gA MIRROR_REPO=(
     [bakasu]="${MIRROR_OWNER}/BakaSU"
     [sukisu_builtin]="${MIRROR_OWNER}/SukiSU-Nova"
+    [sukisu]="${MIRROR_OWNER}/SukiSU-Nova"
     [ksunext]="${MIRROR_OWNER}/KernelSU-Next"
     [kowsu]="${MIRROR_OWNER}/KowSU"
     [finasu]="${MIRROR_OWNER}/FinaSU"
@@ -57,16 +60,6 @@ mirror_source_url() {
             ;;
     esac
     echo "${override:-${MIRROR_SOURCE_URL[$key]:-}}"
-}
-
-mirror_forgejo_api() {
-    local url host path
-    url="$(mirror_source_url "$1")"
-    url="${url%.git}"
-    host="${url#https://}"
-    path="${host#*/}"
-    host="${host%%/*}"
-    echo "https://${host}/api/v1/repos/${path}"
 }
 
 mirror_clone_url() {
@@ -104,31 +97,53 @@ mirror_restore_base() {
     fi
 }
 
-mirror_preseed() {
-    local key="$1" target_dir="$2" ref="$3" is_candidate="$4"
-    [ "$is_candidate" = "true" ] && return 1
+mirror_susfs_prefix() {
+    local key="$1" url owner
+    case "$key" in
+        susfs_*) ;;
+        *) return 0 ;;
+    esac
+    url="$(mirror_source_url "$key")"
+    [ "$url" != "${MIRROR_SOURCE_URL[$key]:-}" ] || return 0
+    owner="${url#https://gitlab.com/}"
+    echo "${owner%%/*}/"
+}
+
+mirror_head_sha() {
+    local key="$1" branch="$2" url
+    url="$(mirror_clone_url "$key")" || return 0
+    timeout 60 git ls-remote --heads "$url" "refs/heads/$(mirror_susfs_prefix "$key")${branch}" 2>/dev/null | awk '{print $1; exit}'
+}
+
+mirror_latest_tag() {
+    local key="$1" url
+    url="$(mirror_clone_url "$key")" || return 0
+    timeout 60 git ls-remote --tags "$url" 'refs/tags/v[0-9]*' 2>/dev/null \
+        | awk '{sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2}' | sort -uV | tail -n 1
+}
+
+mirror_tag_sha() {
+    local key="$1" tag="$2" url
+    url="$(mirror_clone_url "$key")" || return 0
+    timeout 60 git ls-remote --tags "$url" "refs/tags/${tag}" "refs/tags/${tag}^{}" 2>/dev/null | awk '{sha=$1} END {print sha}'
+}
+
+mirror_clone() {
+    local key="$1" target_dir="$2" ref="$3"
     [ -n "$ref" ] || return 1
     [ -e "$target_dir" ] && return 1
     local url; url="$(mirror_clone_url "$key" 2>/dev/null)" || return 1
 
-    log "mirror: pre-seeding ${key} from ${MIRROR_REPO[$key]}..."
-    if ! run_quiet git clone -q --no-checkout "$url" "$target_dir"; then
-        warn "mirror: ${key} — mirror not reachable, falling back to upstream clone"
+    log "mirror: cloning ${key} from ${MIRROR_REPO[$key]}..."
+    if ! retry 3 run_quiet git clone -q --no-checkout "$url" "$target_dir"; then
+        warn "mirror: ${key} — ${MIRROR_REPO[$key]} not reachable"
         rm -rf "$target_dir"
         return 1
     fi
     if ! (cd "$target_dir" && git checkout -q "$ref"); then
-        warn "mirror: ${key} — ref ${ref:0:12} not found on mirror, falling back to upstream clone"
+        warn "mirror: ${key} — ref ${ref:0:12} not found on ${MIRROR_REPO[$key]}"
         rm -rf "$target_dir"
         return 1
     fi
-    case "$key" in
-        susfs_*) ;;
-        *)
-            timeout 120 git -C "$target_dir" fetch -q --force --tags "${MIRROR_SOURCE_URL[$key]}" 2>/dev/null \
-                || warn "mirror: ${key} — upstream tag refresh failed, version tag may lag"
-            ;;
-    esac
-    log "mirror: ${key} pre-seeded ✅"
-    return 0
+    log "mirror: ${key} ready at ${ref:0:12} ✅"
 }

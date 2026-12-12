@@ -233,9 +233,9 @@ propose_skip() {
 sync_release_tag() {
     local key="$1" tag current
     [ "$key" = "sukisu_builtin" ] || return 0
-    tag="$(fetch "$(mirror_forgejo_api "$key")/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)"
+    tag="$(mirror_latest_tag "$key")"
     if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
-        warn "checkpoint: ${key} release tag unreachable — keeping the saved one"
+        warn "checkpoint: ${key} release tag unreadable from the mirror — keeping the saved one"
         return 0
     fi
     current="$(jq -r ".${key}.tag // \"\"" "$MANIFEST")"
