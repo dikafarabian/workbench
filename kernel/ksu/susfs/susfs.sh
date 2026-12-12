@@ -20,7 +20,6 @@ SUSFS_REF_VAR="SUSFS_${KERNEL_VARIANT}_REF"
 SUSFS_REF="${!SUSFS_REF_VAR:-}"
 source "${ROOT_DIR}/kernel/ksu/checkpoint/mirrors.sh"
 SUSFS_MIRROR_KEY="susfs_${KERNEL_VARIANT,,}"
-SUSFS_REPO="$(mirror_source_url "$SUSFS_MIRROR_KEY")"
 SUSFS_BRANCH="gki-$(resolve_android_version)-${KERNEL_VERSION}"
 if [ "$KERNEL_VARIANT" = "KSUNEXT" ]; then
     SUSFS_BRANCH="${SUSFS_BRANCH}-dev"
@@ -40,38 +39,15 @@ if [ -f "$SUSFS_QUIRKS" ]; then
     source "$SUSFS_QUIRKS"
 fi
 
-CANDIDATE_VAR="CANDIDATE_${SUSFS_MIRROR_KEY^^}"
-SUSFS_MIRRORED="false"
-mirror_preseed "$SUSFS_MIRROR_KEY" "$SUSFS_DIR" "$SUSFS_REF" "${!CANDIDATE_VAR:-false}" && SUSFS_MIRRORED="true"
-
-if [ "$SUSFS_MIRRORED" = "true" ]; then
-    log "SuSFS: using pre-seeded mirror copy, skipping upstream clone"
+if [ -n "${SUSFS_REF:-}" ]; then
+    mirror_clone "$SUSFS_MIRROR_KEY" "$SUSFS_DIR" "$SUSFS_REF" \
+        || error "SuSFS: ${SUSFS_REF} not found on the mirror!"
 else
-    log "Cloning SuSFS (${SUSFS_BRANCH})..."
+    log "Cloning SuSFS (${SUSFS_BRANCH}) from the mirror..."
     [ -d "$SUSFS_DIR" ] && rm -rf "$SUSFS_DIR"
-    git config --global http.connectTimeout 30
-    git config --global http.lowSpeedLimit 1000
-    git config --global http.lowSpeedTime 30
-    if [ -n "${SUSFS_REF:-}" ]; then
-        log "Pinning SuSFS to ${SUSFS_REF}"
-        mkdir -p "$SUSFS_DIR"
-        (
-            cd "$SUSFS_DIR"
-            git init -q
-            git remote add origin "$SUSFS_REPO"
-            run_quiet git fetch --depth=1 origin "$SUSFS_REF" && git checkout -q FETCH_HEAD
-        ) || {
-            warn "SuSFS: server doesn't support fetching bare SHA — falling back to full clone"
-            rm -rf "$SUSFS_DIR"
-            retry 3 run_quiet git clone -q -b "$SUSFS_BRANCH" "$SUSFS_REPO" "$SUSFS_DIR" \
-                || error "SuSFS: full clone fallback failed after 3 attempts!"
-            (cd "$SUSFS_DIR" && git checkout -q "$SUSFS_REF") \
-                || error "SuSFS: ${SUSFS_REF} not found on ${SUSFS_BRANCH} even after full clone!"
-        }
-    else
-        retry 3 run_quiet git clone -q --depth=1 -b "$SUSFS_BRANCH" "$SUSFS_REPO" "$SUSFS_DIR" \
-            || error "SuSFS clone failed after 3 attempts!"
-    fi
+    retry 3 run_quiet git clone -q --depth=1 -b "$(mirror_susfs_prefix "$SUSFS_MIRROR_KEY")${SUSFS_BRANCH}" \
+        "$(mirror_clone_url "$SUSFS_MIRROR_KEY")" "$SUSFS_DIR" \
+        || error "SuSFS clone failed after 3 attempts!"
 fi
 
 log "Copying SuSFS source files..."
