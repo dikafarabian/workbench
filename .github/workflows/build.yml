@@ -322,6 +322,12 @@ jobs:
       - name: "Disk Usage"
         run: df -h && du -sh ~/kernel-cache/ 2>/dev/null || true
 
+      - name: "Mirror Access"
+        if: matrix.kernel_variant != 'VANILLA'
+        env:
+          MIRROR_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: bash kernel/ksu/checkpoint/mirror_auth.sh
+
       - name: "Scout Upstream Refs"
         if: matrix.kernel_variant != 'VANILLA'
         run: bash kernel/ksu/checkpoint/scout.sh
