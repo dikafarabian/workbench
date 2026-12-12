@@ -58,13 +58,12 @@ ksu_publish_version() {
 
 ksu_apply_pinned_commit() {
     local key="$1" offset="$2" label="$3" ref_var="${1^^}_REF"
-    local ref="${!ref_var:-}" suffix="" patch_file mirror_url
+    local ref="${!ref_var:-}" suffix="" patch_file
     [ -n "$ref" ] || error "${label}: no ${key} ref resolved!"
     [ "$offset" -eq 0 ] || suffix="~${offset}"
-    mirror_url="$(mirror_clone_url "$key")" || error "${label}: no mirror configured for ${key}!"
     patch_file="$(mktemp)"
-    fetch -o "$patch_file" "${mirror_url%.git}/commit/${ref}${suffix}.patch" \
-        || error "${label}: failed to download ${ref:0:12}${suffix} from the mirror!"
+    mirror_commit_patch "$key" "$ref" "$offset" > "$patch_file" \
+        || error "${label}: failed to read ${ref:0:12}${suffix} from the mirror!"
     [ -s "$patch_file" ] || error "${label}: ${ref:0:12}${suffix} patch is empty!"
     log "${label}: ${ref:0:12}${suffix} from mirror"
     apply_patch "$label" "$patch_file" "$KSU_DIR" --fuzz=3
