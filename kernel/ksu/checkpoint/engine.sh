@@ -20,7 +20,6 @@ COMPONENTS=("$@")
 MANIFEST_REL="kernel/ksu/manifests/$(resolve_android_version)-${KERNEL_VERSION}.json"
 MANIFEST="${ROOT_DIR}/${MANIFEST_REL}"
 
-MIRROR_LABEL="$(mirror_label)"
 CHECKPOINT_BRANCH="$(checkpoint_branch)"
 
 init_remote() {
@@ -256,13 +255,11 @@ record_version_code() {
     apply_and_push ".${key}.version = ${code}" "CHECKPOINT: version $(component_label "$key") ${code} (${KERNEL_VERSION})"
 }
 
-sync_mirrors() {
+sync_release_tags() {
     local key pinned_ref
     for key in "${COMPONENTS[@]}"; do
         pinned_ref="$(jq -r ".${key}.pin // \"\"" "$MANIFEST" 2>/dev/null || true)"
         [ -n "$pinned_ref" ] || continue
-        mirror_sync "$key" "$pinned_ref" "$MIRROR_LABEL"
-        mirror_sync_base "$key" "$MIRROR_LABEL"
         sync_release_tag "$key"
     done
 }
@@ -302,7 +299,6 @@ promote_candidate() {
         commit_msg="CHECKPOINT: pin $(component_label "$key") ${ref:0:7} (${KERNEL_VERSION})"
     fi
     apply_and_push ".${key}.pin = \"${ref}\" | .${key}.skip = ((.${key}.skip // []) - [\"${ref}\"])${partner_reset}" "$commit_msg"
-    mirror_promote "$key" "$ref" "$MIRROR_LABEL"
     close_proposals "$key" "Closed: a newer build passed, pin moved to \`${ref:0:7}\`."
     for partner_key in "${COMPONENTS[@]}"; do
         [ "$partner_key" = "$key" ] && continue
@@ -337,7 +333,7 @@ handle_failed_candidate() {
 main() {
     local key ref
 
-    sync_mirrors
+    sync_release_tags
     init_remote
     record_version_code
     prune_proposal_branches
